@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-tier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app-tier
+  template:
+    metadata:
+      labels:
+        app: app-tier
+    spec:
+      containers:
+      - name: app-tier
+        image: pruthvirajpha/fspl-3tier-app-tier:latest
+        ports:
+        - containerPort: 4000
+
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
+
+        env:
+        - name: DB_HOST
+          value: mysql-db
+        - name: DB_USER
+          value: root
+        - name: DB_PASSWORD
+          value: root
+        - name: DB_NAME
+          value: webappdb

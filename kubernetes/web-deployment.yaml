@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-tier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-tier
+  template:
+    metadata:
+      labels:
+        app: web-tier
+    spec:
+      containers:
+      - name: web-tier
+        image: pruthvirajpha/fspl-3tier-web-tier:latest
+        ports:
+        - containerPort: 80

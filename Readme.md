@@ -1,264 +1,348 @@
-# FSPL 3-Tier Application Deployment via Docker
+# FSPL 3-Tier Application Deployment
 
-A production-style **3-tier web application deployment** using **Docker, Docker Compose, Nginx, Node.js, and MySQL**.
-This project demonstrates how to containerize and orchestrate a full application stack with proper service separation, health checks, and automated database initialization.
+### Docker • Docker Compose • Kubernetes • Minikube
 
 ---
 
-# Architecture
+# 📌 Project Overview
 
-The application follows a **3-tier architecture pattern**.
+This project demonstrates deploying a **3-Tier Web Application** using modern **DevOps practices**.
 
+The application is composed of three layers:
+
+| Tier     | Technology        | Purpose          |
+| -------- | ----------------- | ---------------- |
+| Web Tier | React + Nginx     | Frontend UI      |
+| App Tier | Node.js (Express) | Backend REST API |
+| DB Tier  | MySQL             | Data persistence |
+
+The project demonstrates deployment using:
+
+* Docker containers
+* Docker Compose orchestration
+* Kubernetes deployments (Minikube)
+* Persistent storage
+* Horizontal Pod Autoscaling
+* Ingress routing
+
+---
+
+# 🏗 Architecture Diagram
+
+```mermaid
+flowchart LR
+
+User((User Browser))
+
+subgraph Kubernetes Cluster
+
+Ingress[Ingress Controller]
+
+subgraph Web Layer
+WebService[Web Service]
+WebPod[Web Tier Pod<br/>Nginx + React]
+end
+
+subgraph App Layer
+AppService[App Service]
+AppPod[App Tier Pod<br/>Node.js API]
+end
+
+subgraph Database Layer
+DBService[MySQL Service]
+DBPod[(MySQL Pod)]
+Storage[(Persistent Volume)]
+end
+
+end
+
+User --> Ingress
+Ingress --> WebService
+WebService --> WebPod
+WebPod --> AppService
+AppService --> AppPod
+AppPod --> DBService
+DBService --> DBPod
+DBPod --> Storage
 ```
-Browser
-   │
-   ▼
-Nginx (Web Tier)
-   │
-   ▼
-Node.js API (Application Tier)
-   │
-   ▼
-MySQL Database (Database Tier)
+
+---
+
+# 🐳 Docker Architecture
+
+```mermaid
+flowchart LR
+
+User((Browser))
+
+subgraph Docker Host
+
+Web[Nginx + React<br/>Web Container]
+App[Node.js API<br/>App Container]
+DB[(MySQL Database<br/>Container)]
+
+end
+
+User --> Web
+Web --> App
+App --> DB
 ```
 
-### Components
+Docker components used:
 
-| Tier          | Technology        | Purpose                        |
-| ------------- | ----------------- | ------------------------------ |
-| Web Tier      | Nginx             | Reverse proxy and UI hosting   |
-| App Tier      | Node.js + Express | Backend API and business logic |
-| Database Tier | MySQL             | Stores transaction data        |
-
----
-
-# Features
-
-* Containerized application using **Docker**
-* Multi-container orchestration using **Docker Compose**
-* **3-tier microservice architecture**
-* Reverse proxy using **Nginx**
-* Backend REST API using **Node.js (Express)**
-* **MySQL database with automatic initialization**
-* Persistent storage using **Docker volumes**
-* Container health checks
-* Environment variable configuration
-* Automated service startup ordering
+* Dockerfile
+* Docker Compose
+* Docker networking
+* Docker volumes
 
 ---
 
-# Project Structure
+# ☸ Kubernetes Architecture
+
+The application is deployed to a **Kubernetes cluster using Minikube**.
+
+| Component         | Purpose                       |
+| ----------------- | ----------------------------- |
+| Deployment        | Manage application pods       |
+| Service           | Enable internal communication |
+| Ingress           | Route external traffic        |
+| ConfigMap         | Application configuration     |
+| Secret            | Secure credentials            |
+| Persistent Volume | Database storage              |
+| HPA               | Horizontal scaling            |
+
+---
+
+# 📂 Project Structure
 
 ```
 FSPL-3Tier
 │
 ├── application-code
-│   ├── app-tier
-│   │   ├── Dockerfile
-│   │   ├── index.js
-│   │   ├── TransactionService.js
-│   │   ├── DbConfig.js
-│   │   └── package.json
 │   │
-│   └── web-tier
+│   ├── web-tier
+│   │   ├── Dockerfile
+│   │   └── React + Nginx application
+│   │
+│   └── app-tier
 │       ├── Dockerfile
-│       ├── nginx.conf
-│       └── frontend files
+│       └── Node.js API
 │
 ├── db
 │   └── init.sql
 │
 ├── docker-compose.yml
-└── README.md
+│
+└── kubernetes
+    ├── app-deployment.yaml
+    ├── web-deployment.yaml
+    ├── mysql-deployment.yaml
+    ├── app-service.yaml
+    ├── web-service.yaml
+    ├── mysql-service.yaml
+    ├── mysql-pv.yaml
+    ├── mysql-pvc.yaml
+    ├── ingress.yaml
+    ├── configmap.yaml
+    ├── secret.yaml
+    └── hpa.yaml
 ```
 
 ---
 
-# Prerequisites
+# 🐳 Docker Deployment
 
-Make sure the following tools are installed:
+## Build Images
 
-* Docker
-* Docker Compose
-* Git
-
-Check installation:
-
-```
-docker --version
-docker compose version
+```bash
+docker build -t fspl-3tier-app-tier ./application-code/app-tier
+docker build -t fspl-3tier-web-tier ./application-code/web-tier
 ```
 
 ---
 
-# Setup & Deployment
+## Run with Docker Compose
 
-Clone the repository:
-
-```
-git clone https://github.com/<your-username>/FSPL-3Tier.git
-cd FSPL-3Tier
-```
-
-Start the application:
-
-```
-docker compose down -v
+```bash
 docker compose up --build
 ```
 
-Docker Compose will automatically:
+Containers created:
 
-1. Start the **MySQL database container**
-2. Run the **database initialization script**
-3. Start the **Node.js backend service**
-4. Start the **Nginx web server**
-
----
-
-# Database Initialization
-
-The database is automatically created using:
-
-```
-db/init.sql
-```
-
-It performs:
-
-* Table creation
-* Sample transaction data insertion
-
-Example table:
-
-| id | amount | description     |
-| -- | ------ | --------------- |
-| 1  | 400    | groceries       |
-| 2  | 100    | class           |
-| 3  | 200    | other groceries |
-| 4  | 10     | brownies        |
+| Container | Port |
+| --------- | ---- |
+| web-tier  | 80   |
+| app-tier  | 4000 |
+| mysql-db  | 3306 |
 
 ---
 
-# Application Endpoints
-
-### Health Check
+## Access Application
 
 ```
-GET /health
+http://localhost
+```
+
+---
+
+# ☸ Kubernetes Deployment
+
+## Start Minikube
+
+```bash
+minikube start
+```
+
+---
+
+## Deploy Database
+
+```bash
+kubectl apply -f kubernetes/mysql-pv.yaml
+kubectl apply -f kubernetes/mysql-pvc.yaml
+kubectl apply -f kubernetes/mysql-deployment.yaml
+kubectl apply -f kubernetes/mysql-service.yaml
+```
+
+---
+
+## Deploy Backend
+
+```bash
+kubectl apply -f kubernetes/configmap.yaml
+kubectl apply -f kubernetes/secret.yaml
+kubectl apply -f kubernetes/app-deployment.yaml
+kubectl apply -f kubernetes/app-service.yaml
+```
+
+---
+
+## Deploy Frontend
+
+```bash
+kubectl apply -f kubernetes/web-deployment.yaml
+kubectl apply -f kubernetes/web-service.yaml
+```
+
+---
+
+## Enable Ingress
+
+```bash
+minikube addons enable ingress
+kubectl apply -f kubernetes/ingress.yaml
+```
+
+---
+
+## Access Application
+
+Option 1
+
+```
+minikube service web-tier
+```
+
+Option 2
+
+```
+kubectl port-forward svc/web-tier 8080:80
+```
+
+Then open:
+
+```
+http://localhost:8080
+```
+
+---
+
+# 💾 Persistent Storage
+
+The MySQL database uses persistent storage to ensure data is retained across container or pod restarts.
+
+| Environment | Storage                                  |
+| ----------- | ---------------------------------------- |
+| Docker      | Docker Volume                            |
+| Kubernetes  | PersistentVolume + PersistentVolumeClaim |
+
+Mounted path:
+
+```
+/var/lib/mysql
+```
+
+---
+
+# 📈 Horizontal Pod Autoscaler
+
+Backend services scale automatically based on CPU usage.
+
+Apply:
+
+```bash
+kubectl apply -f kubernetes/hpa.yaml
+```
+
+Example configuration:
+
+| Parameter     | Value |
+| ------------- | ----- |
+| Min Pods      | 1     |
+| Max Pods      | 5     |
+| CPU Threshold | 50%   |
+
+---
+
+# 🧪 Health Check APIs
+
+```
+/health
+/transaction
 ```
 
 Example:
 
-```
+```bash
 curl http://localhost:4000/health
 ```
 
-Response:
+---
 
-```
-"This is the health check"
-```
+# 🚀 DevOps Concepts Implemented
+
+This project demonstrates:
+
+* Containerization with Docker
+* Multi-container architecture
+* Docker Compose orchestration
+* Kubernetes container orchestration
+* Microservices architecture
+* Persistent storage management
+* ConfigMaps & Secrets
+* Horizontal Pod Autoscaling
+* Ingress-based routing
+* Infrastructure as Code
 
 ---
 
-### Get All Transactions
+# 🛠 Technologies Used
 
-```
-GET /transaction
-```
-
-Example:
-
-```
-curl http://localhost:4000/transaction
-```
-
-Response:
-
-```json
-{
-  "result": [
-    { "id": 1, "amount": 400, "description": "groceries" },
-    { "id": 2, "amount": 100, "description": "class" },
-    { "id": 3, "amount": 200, "description": "other groceries" },
-    { "id": 4, "amount": 10, "description": "brownies" }
-  ]
-}
-```
+| Technology        | Purpose                       |
+| ----------------- | ----------------------------- |
+| Docker            | Containerization              |
+| Docker Compose    | Multi-container orchestration |
+| Kubernetes        | Container orchestration       |
+| Minikube          | Local Kubernetes cluster      |
+| React             | Frontend                      |
+| Node.js / Express | Backend                       |
+| MySQL             | Database                      |
+| Nginx             | Web server                    |
 
 ---
 
-# Accessing the Application
-
-Backend API:
-
-```
-http://localhost:4000
-```
-
-Frontend UI:
-
-```
-http://localhost/#/db
-```
-
----
-
-# Docker Containers
-
-Check running containers:
-
-```
-docker ps
-```
-
-Expected services:
-
-* mysql-db
-* app-tier
-* web-tier
-
----
-
-# Technologies Used
-
-* Docker
-* Docker Compose
-* Nginx
-* Node.js
-* Express
-* MySQL
-* Linux
-
----
-
-# DevOps Concepts Demonstrated
-
-* Containerization
-* Multi-service orchestration
-* Service dependency management
-* Health checks
-* Database seeding
-* Reverse proxy architecture
-* Microservice separation
-
----
-
-# Future Improvements
-
-Possible enhancements:
-
-* Deploy on **AWS using Terraform**
-* CI/CD pipeline with **GitHub Actions**
-* Kubernetes deployment
-* Monitoring with **Prometheus + Grafana**
-* Container registry integration
-
----
-
-# Author
+# 👨‍💻 Author
 
 **Pruthviraj Phadatare**
 
-DevOps Engineer 
+DevOps Engineer
